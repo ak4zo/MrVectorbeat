@@ -1,99 +1,157 @@
 # MrVectorbeat
 
-Pocetni projekat za predmet Uvod u pronalazenje informacija. Tokom
-semestra, korak po korak, pravite sopstveni muzicki pretrazivac nalik
-Spotify-ju.
+A music search application built in Python as a university project for
+Introduction to Information Retrieval at the School of Computing (RAF),
+Union University, Belgrade.
 
-Algoritme pisete sami. Gotove biblioteke koristite samo tamo gde to kaze
-specifikacija.
+The application supports searching song titles, artists, and lyrics,
+comparing retrieval models, and exploring relationships between artists.
 
-## Sta dobijate
+**Status:** Part 1 of the two-part project is complete. Features planned
+for Part 2 remain as placeholder pages in the application.
 
-Aplikacija se vec pokrece: bocni meni i sve strane postoje, ali su strane
-prazne. Na svakoj strani u `app.py` stoji komentar `Koristi:` - koje
-gotove funkcije tu mozete koristiti.
+## Project background
 
-| Fajl | Sta je |
-|---|---|
-| `app.py` | sablon aplikacije - meni, prazne strane, funkcije za ucitavanje modela |
-| `mrvectorbeat/pipeline.py` | sablon - prazne funkcije `napravi_X()` / `ucitaj_X()` za svaki model |
-| `scripts/pripremi.py` | sablon - poziva sve `napravi_X()` redom, jednom, pre pokretanja aplikacije |
-| `mrvectorbeat/prikaz.py` | GOTOV - izgled aplikacije (CSS, logo, kartice za rezultate) |
-| `data/` | podaci (videti ispod) |
-| `mrvectorbeat/__init__.py`, `scripts/__init__.py` | prazni fajlovi koji oznacavaju fasciklu kao Python paket - zbog njih radi `from mrvectorbeat import ...` i `python -m scripts.pripremi`. Ne brisati; svoje module stavljajte u `mrvectorbeat/` pored `pipeline.py`. |
+The project builds on a university-provided template containing the
+application structure, navigation, visual components, datasets, and
+suggested pipeline interfaces.
 
-Imena funkcija u sablonima, njihovi parametri i ono sto vracaju su samo
-PREDLOG - menjajte ih, dodajte nove ili izbacite one koje vam ne trebaju.
-Sve ostale module sa algoritmima (u `mrvectorbeat/`) pravite sami: kako ce se
-zvati i sta ce biti u kom fajlu, odlucujete vi.
+The completed work extends that template with data preparation,
+text processing, search indexes, retrieval algorithms, evaluation,
+web crawling, and their integration into the application.
 
-## Zahtevi
+## Implemented features
 
-- Python 3.12 (proveravano na 3.12; moze i 3.13). Na starijim
-  verzijama se biblioteke iz requirements.txt ne mogu instalirati.
-- NVIDIA GPU nije obavezan, ali ubrzava rad sa neuronskim mrezama
-- Ollama - za stranu AI DJ Bot
-- Internet pri prvom pokretanju: neke biblioteke tada preuzimaju modele
-  i recnike
+### Data preparation
+- Filter the song catalog to English-language entries with non-empty lyrics.
+- Extract release years and group alternative versions of songs.
+- Save the processed catalog in Parquet format.
+- Build and persist indexes and retrieval-model statistics separately
+  from the interactive application.
 
-## Instalacija
+### Search and text processing
+- Tokenization, stop-word removal, and Porter stemming.
+- Trie-based autocomplete and prefix/suffix search.
+- Trigram indexing for wildcard queries and spelling suggestions.
+- Positional inverted indexing.
+- Boolean, phrase, and proximity search.
+- Ranked retrieval using TF-IDF, cosine similarity, and BM25.
+- Query-likelihood retrieval with Dirichlet smoothing.
+- WordNet-based query expansion and feedback-based playlist generation.
 
-```bash
+### Evaluation
+- Compare retrieval models using P@5, MRR, MAP, and nDCG@5.
+- Compare BM25 parameter configurations.
+- Inspect individual queries and ranked results.
+- Group song versions when presenting and evaluating ranked results.
+
+### Wikipedia crawling and graph analysis
+- Collect article text and links using Requests and Beautiful Soup.
+- Normalize URLs, handle redirects, cache responses, and respect robots.txt.
+- Limit request frequency and save progress for subsequent runs.
+- Construct a link graph and compute PageRank.
+- Compare artists using shared incoming links.
+
+The saved crawl contains 2,000 articles and 37,759 directed links.
+
+## Technologies
+
+Python, pandas, NumPy, NLTK, Streamlit, Requests, Beautiful Soup,
+Parquet/PyArrow.
+
+Search and graph algorithms are implemented in the project modules.
+
+## Setup
+
+Use Python 3.12. Run the following commands from the repository root.
+
+### Windows PowerShell
+
+```powershell
 python -m venv .venv
-.venv\Scripts\activate            # Windows (Linux/macOS: source .venv/bin/activate)
-pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m nltk.downloader stopwords wordnet
 ```
 
-Opciono, GPU (NVIDIA): torch iz requirements.txt je CPU verzija. CUDA verzija:
-```bash
-pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cu124 --force-reinstall
+These commands use the virtual environment directly, so activation is
+not required.
+
+The requirements file also includes dependencies supplied for Part 2.
+The implemented Part 1 features do not require a GPU or Ollama.
+
+## Prepare and run
+
+A saved Wikipedia graph must be available at
+`data/crawler/graf.json` before running the full preparation script.
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.pripremi
+.\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
-Ollama (za AI DJ Bot-a): instalirati sa https://ollama.com, pa
-```bash
-ollama pull llama3.2:3b
+Preparation generates files in `artifacts/`, including the processed
+catalog, indexes, model statistics, and evaluation results. It may take
+some time, particularly during retrieval evaluation.
+
+Run preparation before the first launch and whenever changes to the
+data or processing code require rebuilding the artifacts. The
+application loads these files and caches them during use.
+
+Search queries and lyrics are processed in English. Interface labels
+are currently in Serbian.
+
+## Data
+
+| Path | Purpose |
+|---|---|
+| `data/spotify_songs.csv` | Song metadata, lyrics, and audio features |
+| `data/qrels.csv` | Evaluation queries and relevance judgments |
+| `data/music4all_istorija.csv` | Listening history supplied for Part 2 |
+| `data/crawler/graf.json` | Saved article link graph |
+| `data/crawler/statistika.json` | Crawl statistics |
+
+The initial datasets were supplied with the university template.
+Their respective source terms continue to apply.
+
+Generated artifacts, the virtual environment, downloaded HTML cache,
+and individual crawled article files are excluded from version control.
+The saved graph allows PageRank preparation without repeating the crawl.
+
+## Optional: run the crawler
+
+After preparing the catalog, run:
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.pokreni_crawler
 ```
 
-PyCharm: kao interpreter projekta izaberite `.venv` (Add Interpreter ->
-Add Local Interpreter -> Select existing -> `.venv\Scripts\python.exe`).
-Inace PyCharm ne vidi instalirane biblioteke i podvlaci importe crveno.
+The crawler uses the seed URLs defined in the script and targets up to
+2,000 saved articles. When local article files are available, it can
+resume from them.
 
-## Podaci
+A fresh clone contains the saved graph but not the individual article
+files or HTML cache. Running the crawler from a fresh clone therefore
+collects articles again and rewrites the graph and statistics.
 
-| Fajl | Sta je | Koristi se |
-|---|---|---|
-| `data/spotify_songs.csv` | katalog pesama sa stihovima i audio-osobinama (Kaggle "Spotify Songs") | sve strane |
-| `data/qrels.csv` | test upiti sa ocenama relevantnosti (`skup`, `upit`, `track_id`, `ocena`, `tipfeler`) | Evaluacija, Jezicki model, Hibridna pretraga |
-| `data/music4all_istorija.csv` | istorija slusanja (`korisnik`, `track_id`, `vreme`), samo za pesme iz kataloga | Autoplay |
+After crawling, rebuild the PageRank artifact:
 
-Graf izvodjaca i Wikipedia tekstove za AI DJ Bot-a pravi vas crawler.
-
-## Pokretanje
-
-Sve komande se pokrecu iz korena projekta, u terminalu u kom je
-aktiviran `.venv` (`.venv\Scripts\activate`).
-
-Prvo se grade modeli (jednom, i posle svake izmene koda koji ih gradi) -
-sve se cuva u `artifacts/`:
-```bash
-python -m scripts.pripremi
+```powershell
+.\.venv\Scripts\python.exe -c "from mrvectorbeat import pipeline; pipeline.napravi_rangove()"
 ```
 
-Zatim aplikacija:
-```bash
-streamlit run app.py
-```
+## Planned for Part 2
 
-Aplikacija se NE pokrece dugmetom Run u PyCharm-u (`python app.py`) -
-samo komandom `streamlit run app.py`.
+The template includes placeholder pages for:
+- Audio-feature similarity search.
+- Semantic search.
+- A retrieval-augmented AI DJ assistant.
+- Hybrid retrieval.
+- Clustering.
+- Listening-history-based autoplay.
 
-Ideja: modeli se grade JEDNOM (`napravi_X()` u `pripremi.py`), a
-aplikacija ih samo ucitava (`ucitaj_X()` u `app.py`). Nista se ne gradi
-iznova pri svakom kliku.
+These features are not implemented in the current version.
 
-Vazno: u `.streamlit/config.toml` je `fileWatcherType = "none"` (inace
-Streamlit u konzoli pada na transformers modulima), pa se aplikacija posle
-SVAKE izmene koda mora rucno zaustaviti (Ctrl+C) i ponovo pokrenuti.
+## Development note
 
-Katalog i Wikipedia tekstovi su na engleskom, pa i upiti treba da budu
-na engleskom.
+Streamlit file watching is disabled in `.streamlit/config.toml`.
+Restart the application after editing its source files.
